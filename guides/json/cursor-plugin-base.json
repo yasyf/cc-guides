@@ -1,0 +1,6 @@
+{
+  "name": "{{name}}",
+  "homepage": "https://github.com/{{repo}}",
+  "repository": "https://github.com/{{repo}}",
+  "license": "{{license}}"
+}

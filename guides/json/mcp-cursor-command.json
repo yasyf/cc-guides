@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "{{server}}": {
+      "type": "stdio",
+      "command": "${CURSOR_PLUGIN_ROOT}/{{command}}"
+    }
+  }
+}
