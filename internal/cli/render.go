@@ -134,6 +134,9 @@ func renderV3(ctx context.Context, cmd *cobra.Command, root string, ads []*artif
 		if err := ad.kind.PostComposeValidate(body); err != nil {
 			return exit(2, fmt.Errorf("%s: %w", ad.target, err))
 		}
+		if err := guide.ValidateCursorArtifact(ad.target, body); err != nil {
+			return exit(2, fmt.Errorf("%s: %w", ad.target, err))
+		}
 		final := body
 		if ad.kind.Markered() {
 			final = guide.AddMarker(ad.kind, ad.dir, body)

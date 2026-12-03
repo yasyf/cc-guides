@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "command": "CAPT_HOOK_PROVIDER=cursor \"${CURSOR_PLUGIN_ROOT}/bin/{{binary}}\" run preToolUse"
+      }
+    ],
+    "postToolUse": [
+      {
+        "type": "command",
+        "command": "CAPT_HOOK_PROVIDER=cursor \"${CURSOR_PLUGIN_ROOT}/bin/{{binary}}\" run postToolUse"
+      }
+    ],
+    "postToolUseFailure": [
+      {
+        "type": "command",
+        "command": "CAPT_HOOK_PROVIDER=cursor \"${CURSOR_PLUGIN_ROOT}/bin/{{binary}}\" run postToolUseFailure"
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "type": "command",
+        "command": "CAPT_HOOK_PROVIDER=cursor \"${CURSOR_PLUGIN_ROOT}/bin/{{binary}}\" run beforeShellExecution"
+      }
+    ],
+    "beforeMCPExecution": [
+      {
+        "type": "command",
+        "command": "CAPT_HOOK_PROVIDER=cursor \"${CURSOR_PLUGIN_ROOT}/bin/{{binary}}\" run beforeMCPExecution"
+      }
+    ],
+    "beforeSubmitPrompt": [
+      {
+        "type": "command",
+        "command": "CAPT_HOOK_PROVIDER=cursor \"${CURSOR_PLUGIN_ROOT}/bin/{{binary}}\" run beforeSubmitPrompt"
+      }
+    ],
+    "stop": [
+      {
+        "type": "command",
+        "command": "CAPT_HOOK_PROVIDER=cursor \"${CURSOR_PLUGIN_ROOT}/bin/{{binary}}\" run stop",
+        "loop_limit": null
+      }
+    ],
+    "subagentStart": [
+      {
+        "type": "command",
+        "command": "CAPT_HOOK_PROVIDER=cursor \"${CURSOR_PLUGIN_ROOT}/bin/{{binary}}\" run subagentStart"
+      }
+    ],
+    "subagentStop": [
+      {
+        "type": "command",
+        "command": "CAPT_HOOK_PROVIDER=cursor \"${CURSOR_PLUGIN_ROOT}/bin/{{binary}}\" run subagentStop",
+        "loop_limit": null
+      }
+    ],
+    "sessionStart": [
+      {
+        "type": "command",
+        "command": "CAPT_HOOK_PROVIDER=cursor \"${CURSOR_PLUGIN_ROOT}/bin/{{binary}}\" run sessionStart"
+      }
+    ],
+    "sessionEnd": [
+      {
+        "type": "command",
+        "command": "CAPT_HOOK_PROVIDER=cursor \"${CURSOR_PLUGIN_ROOT}/bin/{{binary}}\" run sessionEnd"
+      }
+    ],
+    "preCompact": [
+      {
+        "type": "command",
+        "command": "CAPT_HOOK_PROVIDER=cursor \"${CURSOR_PLUGIN_ROOT}/bin/{{binary}}\" run preCompact"
+      }
+    ]
+  }
+}

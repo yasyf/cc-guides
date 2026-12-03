@@ -75,4 +75,9 @@ var (
 	// such a key would be silently re-scoped into the preceding fragment's trailing
 	// table; a later fragment must open with a [table] header.
 	ErrTOMLRootKey = errors.New("toml fragment after the first must open with a [table] header")
+
+	// ErrCursorSchema is a composed Cursor plugin, hooks, or MCP artifact that
+	// violates Cursor's schema (e.g. Claude-only fields, PascalCase hook events,
+	// nested hook blocks, or unsupported variable syntax).
+	ErrCursorSchema = errors.New("invalid Cursor artifact schema")
 )

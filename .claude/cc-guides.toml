@@ -1,0 +1,3 @@
+name = "cc-guides"
+description = "Shared Cursor dual-plugin fragments for cc-guides consumers"
+guides = "guides"

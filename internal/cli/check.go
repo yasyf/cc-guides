@@ -216,6 +216,9 @@ func checkV3Locked(ctx context.Context, ad *artifactDir, disk []byte, lock *lock
 	if err := ad.kind.PostComposeValidate(body); err != nil {
 		return "", ad.target, true, fmt.Errorf("%s: %w", ad.target, err)
 	}
+	if err := guide.ValidateCursorArtifact(ad.target, body); err != nil {
+		return "", ad.target, true, fmt.Errorf("%s: %w", ad.target, err)
+	}
 	diskBody := disk
 	if ad.kind.Markered() {
 		diskBody, _ = guide.StripMarker(ad.kind, disk)
