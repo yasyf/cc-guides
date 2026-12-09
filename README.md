@@ -66,20 +66,46 @@ Rendered artifacts drift when humans and agents write them; the fix is to stop w
 ```yaml
 name: Guides
 # Stub — all logic lives in yasyf/cc-guides. Edit fragments; CI renders.
+# Both path lists name the guide inputs and every artifact in
+# .claude/fragments/cc-guides.lock; add a new artifact to both. A source repo's
+# pack change still lands through the daily cron (or a manual dispatch).
 on:
-  push: {branches: [main]}
+  push:
+    branches: [main]
+    paths: &guides-paths
+      - ".claude/cc-guides.toml"
+      - ".claude/fragments/**"
+      - ".claude/settings.json"
+      - ".gitignore"
+      - ".mcp.json"
+      - ".pre-commit-config.yaml"
+      - "AGENTS.md"
+      - "CLAUDE.md"
+      - ".github/workflows/guides.yml"
   pull_request:
+    branches: [main]
+    paths: *guides-paths
   repository_dispatch: {types: [cc-guides-render]}
   schedule: [{cron: "17 9 * * *"}]
   workflow_dispatch:
+    inputs:
+      commit:
+        description: Exact commit to render and verify
+        required: true
+        type: string
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_type == 'branch') }}
 permissions: {contents: write}
 jobs:
   guides:
     uses: yasyf/cc-guides/.github/workflows/guides.yml@main
+    with:
+      commit: ${{ inputs.commit || github.sha }}
     secrets: inherit
 ```
 
-A push to main — and the daily cron, and either manual dispatch — runs `ci-render`: re-render everything, skip a lock diff that only moved source pins, otherwise commit `chore: re-render guides (…)` and push. A pull request writes nothing; `pr-check` fails it the moment it hand-edits a CI-owned file:
+The path lists keep Guides off every push and pull request that touches no fragment, lock, manifest or rendered artifact, and the push its own render commit starts is skipped too. A push to main that does touch one — and the daily cron, and either manual dispatch — runs `ci-render`: re-render everything, skip a lock diff that only moved source pins, otherwise commit `chore: re-render guides (…)` and push. A pull request writes nothing; `pr-check` fails it the moment it hand-edits a CI-owned file:
 
 ```console
 $ cc-guides pr-check main
