@@ -22,16 +22,6 @@ env:
   CGO_ENABLED: "1"
 
 jobs:
-  actionlint:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - name: Validate workflow contracts
-        run: |
-          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12 "$RUNNER_TEMP"
-          "$RUNNER_TEMP/actionlint" -color
-
   test:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
@@ -40,8 +30,10 @@ jobs:
       matrix:
         os: ${{ github.event_name == 'pull_request' && fromJSON('["ubuntu-latest"]') || fromJSON('["ubuntu-latest","macos-latest"]') }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v6
+      - id: checkout
+        uses: actions/checkout@v7
+      - id: setup-go
+        uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
           cache: true
@@ -49,47 +41,31 @@ jobs:
       - name: Vet
         run: go vet ./...
       - name: Test (race)
+        if: ${{ !cancelled() && steps.setup-go.outcome == 'success' }}
         run: go test -race ./...
       - name: Build
+        if: ${{ !cancelled() && steps.setup-go.outcome == 'success' }}
         run: go build ./...
-
-  lint:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: go.mod
-          cache: true
-          check-latest: true
+      - name: Validate workflow contracts
+        if: ${{ matrix.os == 'ubuntu-latest' && !cancelled() && steps.checkout.outcome == 'success' }}
+        run: |
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12 "$RUNNER_TEMP"
+          "$RUNNER_TEMP/actionlint" -color
       - name: golangci-lint
+        if: ${{ matrix.os == 'ubuntu-latest' && !cancelled() && steps.setup-go.outcome == 'success' }}
         uses: golangci/golangci-lint-action@v9
         with:
           version: latest
-
-  vuln:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: go.mod
-          cache: true
-          check-latest: true
       - name: govulncheck
+        if: ${{ matrix.os == 'ubuntu-latest' && !cancelled() && steps.setup-go.outcome == 'success' }}
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@latest
           govulncheck ./...
-
-  capt-hook-pack:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v8.2.0
+      - id: setup-uv
+        if: ${{ matrix.os == 'ubuntu-latest' && !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: astral-sh/setup-uv@v8.2.0
         with:
           python-version: "3.13"
       - name: pack test (validate layout + run inline hook tests)
+        if: ${{ matrix.os == 'ubuntu-latest' && !cancelled() && steps.setup-uv.outcome == 'success' }}
         run: uvx --isolated --python 3.13 "capt-hook>=12.74.0" pack test plugin
