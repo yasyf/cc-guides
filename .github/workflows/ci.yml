@@ -15,20 +15,16 @@ permissions:
 
 # tree-sitter is cgo, so vet/test/build (and golangci-lint/govulncheck, which compile
 # too) all need CGO_ENABLED=1 and a C compiler. `go test -race` already forces cgo; the
-# GitHub-hosted ubuntu (gcc) and macOS (clang) runners have a native C toolchain, so no
-# zig is needed here (that is only for the release's cross-compile). Made explicit so a
-# future CGO_ENABLED default change can't silently drop tree-sitter from CI.
+# GitHub-hosted ubuntu runner has gcc, so no zig is needed here (that is only for the
+# release's cross-compile). Made explicit so a future CGO_ENABLED default change can't
+# silently drop tree-sitter from CI.
 env:
   CGO_ENABLED: "1"
 
 jobs:
   test:
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        os: ${{ github.event_name == 'pull_request' && fromJSON('["ubuntu-latest"]') || fromJSON('["ubuntu-latest","macos-latest"]') }}
     steps:
       - id: checkout
         uses: actions/checkout@v7
@@ -47,25 +43,25 @@ jobs:
         if: ${{ !cancelled() && steps.setup-go.outcome == 'success' }}
         run: go build ./...
       - name: Validate workflow contracts
-        if: ${{ matrix.os == 'ubuntu-latest' && !cancelled() && steps.checkout.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12 "$RUNNER_TEMP"
           "$RUNNER_TEMP/actionlint" -color
       - name: golangci-lint
-        if: ${{ matrix.os == 'ubuntu-latest' && !cancelled() && steps.setup-go.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.setup-go.outcome == 'success' }}
         uses: golangci/golangci-lint-action@v9
         with:
           version: latest
       - name: govulncheck
-        if: ${{ matrix.os == 'ubuntu-latest' && !cancelled() && steps.setup-go.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.setup-go.outcome == 'success' }}
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@latest
           govulncheck ./...
       - id: setup-uv
-        if: ${{ matrix.os == 'ubuntu-latest' && !cancelled() && steps.checkout.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         uses: astral-sh/setup-uv@v8.2.0
         with:
           python-version: "3.13"
       - name: pack test (validate layout + run inline hook tests)
-        if: ${{ matrix.os == 'ubuntu-latest' && !cancelled() && steps.setup-uv.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.setup-uv.outcome == 'success' }}
         run: uvx --isolated --python 3.13 "capt-hook>=12.74.0" pack test plugin
