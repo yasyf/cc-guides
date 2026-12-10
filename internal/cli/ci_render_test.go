@@ -197,3 +197,74 @@ func TestGitPushDetachedHead(t *testing.T) {
 		t.Fatalf("origin main = %q, want %q", strings.TrimSpace(originMain), strings.TrimSpace(workHead))
 	}
 }
+
+func TestRenderCommitMessage(t *testing.T) {
+	tests := []struct {
+		name  string
+		pins  string
+		paths []string
+		want  string
+	}{
+		{
+			name:  "AGENTS.md and lock only skips CI",
+			pins:  "cc-skills@abcdef012345",
+			paths: []string{"AGENTS.md", lockfile.Path},
+			want:  "chore: re-render guides (cc-guides 0.1.56, sources cc-skills@abcdef012345) [skip ci]",
+		},
+		{
+			name:  "all doc-only paths skips CI",
+			pins:  "cc-skills@abcdef012345",
+			paths: []string{"AGENTS.md", "CLAUDE.md", lockfile.Path},
+			want:  "chore: re-render guides (cc-guides 0.1.56, sources cc-skills@abcdef012345) [skip ci]",
+		},
+		{
+			name:  "lock only skips CI",
+			pins:  "cc-skills@abcdef012345",
+			paths: []string{lockfile.Path},
+			want:  "chore: re-render guides (cc-guides 0.1.56, sources cc-skills@abcdef012345) [skip ci]",
+		},
+		{
+			name:  "no sources renders none",
+			pins:  "",
+			paths: []string{"CLAUDE.md"},
+			want:  "chore: re-render guides (cc-guides 0.1.56, sources none) [skip ci]",
+		},
+		{
+			name:  "settings alongside docs triggers CI",
+			pins:  "cc-skills@abcdef012345",
+			paths: []string{".claude/settings.json", "AGENTS.md", lockfile.Path},
+			want:  "chore: re-render guides (cc-guides 0.1.56, sources cc-skills@abcdef012345)",
+		},
+		{
+			name:  "mcp.json triggers CI",
+			pins:  "cc-skills@abcdef012345",
+			paths: []string{".mcp.json", lockfile.Path},
+			want:  "chore: re-render guides (cc-guides 0.1.56, sources cc-skills@abcdef012345)",
+		},
+		{
+			name:  "workflow triggers CI",
+			pins:  "cc-skills@abcdef012345",
+			paths: []string{".github/workflows/ci.yml", lockfile.Path},
+			want:  "chore: re-render guides (cc-guides 0.1.56, sources cc-skills@abcdef012345)",
+		},
+		{
+			name:  "nested AGENTS.md triggers CI",
+			pins:  "cc-skills@abcdef012345",
+			paths: []string{"docs/AGENTS.md", lockfile.Path},
+			want:  "chore: re-render guides (cc-guides 0.1.56, sources cc-skills@abcdef012345)",
+		},
+		{
+			name:  "empty paths triggers CI",
+			pins:  "cc-skills@abcdef012345",
+			paths: nil,
+			want:  "chore: re-render guides (cc-guides 0.1.56, sources cc-skills@abcdef012345)",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := renderCommitMessage("0.1.56", tt.pins, tt.paths); got != tt.want {
+				t.Errorf("renderCommitMessage = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}

@@ -96,14 +96,11 @@ func runCIRender(ctx context.Context, cmd *cobra.Command, o ciRenderOpts) error 
 			break
 		}
 
-		lockOnly, err := stagedIsLockOnly(ctx, root)
+		paths, err := stagedPaths(ctx, root)
 		if err != nil {
 			return exit(1, err)
 		}
-		if lockOnly {
-			// Lock-only change. Skip (and revert) ONLY if every changed lock line is a
-			// `commit = ` pin. Any version/spec/schema/artifacts/header change is
-			// semantically required and must commit.
+		if len(paths) == 1 && paths[0] == lockfile.Path {
 			diff, derr := gitCapture(ctx, root, "diff", "--cached", "-U0", "--", lockfile.Path)
 			if derr != nil {
 				return exit(1, derr)
@@ -118,17 +115,11 @@ func runCIRender(ctx context.Context, cmd *cobra.Command, o ciRenderOpts) error 
 			}
 		}
 
-		// Source pins for the commit message, read from the freshly written lock
-		// (alias@sha12); an import-free layout locks no sources, so omit them (none).
 		lockBytes, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(lockfile.Path))) // #nosec G304 -- reads the repo's own freshly-rendered lock
 		if err != nil {
 			return exit(1, err)
 		}
-		pins := sourcePins(lockBytes)
-		if pins == "" {
-			pins = "none"
-		}
-		msg := fmt.Sprintf("chore: re-render guides (cc-guides %s, sources %s)", version.Bare(), pins)
+		msg := renderCommitMessage(version.Bare(), sourcePins(lockBytes), paths)
 		if err := mustGit(ctx, root, "commit", "-m", msg); err != nil {
 			return exit(1, err)
 		}
@@ -316,13 +307,41 @@ func hasStagedChanges(ctx context.Context, dir string) (bool, error) {
 	}
 }
 
-// stagedIsLockOnly reports whether the only staged path is the cc-guides lock.
-func stagedIsLockOnly(ctx context.Context, dir string) (bool, error) {
+func stagedPaths(ctx context.Context, dir string) ([]string, error) {
 	out, err := gitCapture(ctx, dir, "diff", "--cached", "--name-only")
 	if err != nil {
-		return false, err
+		return nil, err
 	}
-	return strings.TrimSpace(out) == lockfile.Path, nil
+	out = strings.TrimSuffix(out, "\n")
+	if out == "" {
+		return nil, nil
+	}
+	return strings.Split(out, "\n"), nil
+}
+
+func isDocOnlyPaths(paths []string) bool {
+	if len(paths) == 0 {
+		return false
+	}
+	for _, p := range paths {
+		switch p {
+		case "AGENTS.md", "CLAUDE.md", lockfile.Path:
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+func renderCommitMessage(ver, pins string, paths []string) string {
+	if pins == "" {
+		pins = "none"
+	}
+	msg := fmt.Sprintf("chore: re-render guides (cc-guides %s, sources %s)", ver, pins)
+	if isDocOnlyPaths(paths) {
+		msg += " [skip ci]"
+	}
+	return msg
 }
 
 // gitPush pushes HEAD to branch on origin — CI checks out the exact caller commit,
