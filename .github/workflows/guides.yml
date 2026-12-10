@@ -35,7 +35,8 @@ on:
 # CALLER's event — identical in both modes.
 jobs:
   # CI is the sole writer of rendered artifacts: install latest, ci-render, then
-  # deploy-key push so the commit retriggers downstream. The Guides push run that
+  # deploy-key push so a render beyond the docs and lock retriggers downstream
+  # (a doc-only render carries [skip ci]). The Guides push run that
   # render commit starts is skipped: re-rendering it would only move source pins.
   render:
     if: >-
